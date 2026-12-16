@@ -1,0 +1,34 @@
+steps:
+  # Step 1: Build the container image using the commit SHA as a tag
+  - name: 'gcr.io/cloud-builders/docker'
+    args: 
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/cb-app:${COMMIT_SHA}'
+      - '.'
+
+  # Step 2: Push the built container image to Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: 
+      - 'push'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/cb-app:${COMMIT_SHA}'
+
+  # Step 3: Deploy the image securely to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'cloudbuild-srv'
+      - '--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/cb-app:${COMMIT_SHA}'
+      - '--region=${_REGION}'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+
+# User-defined substitutions MUST start with an underscore (_)
+substitutions:
+  _REGION: us-central1
+  _REPO_NAME: cloud-run-repo
+
+images:
+  - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/cb-app:${COMMIT_SHA}'
